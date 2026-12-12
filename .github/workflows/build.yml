@@ -1,0 +1,27 @@
+name: Build HakiOS Enchilada
+
+on:
+  workflow_dispatch: # Permet de lancer la compilation manuellement via un bouton
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Cloner le dépôt
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Installer les dépendances et compiler
+        run: |
+          chmod +x xnu-env.sh xnu-build.sh
+          ./xnu-env.sh
+          ./xnu-build.sh
+
+      - name: Sauvegarder les fichiers compilés
+        uses: actions/upload-artifact@v4
+        with:
+          name: hakios-enchilada-build
+          path: |
+            *.img
+            build/
