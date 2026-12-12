@@ -1,27 +1,38 @@
 name: Build HakiOS Enchilada
 
 on:
-  workflow_dispatch: # Permet de lancer la compilation manuellement via un bouton
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Cloner le dépôt
+      - name: Cloner le dépôt HakiOS
         uses: actions/checkout@v4
-        with:
-          submodules: recursive
 
-      - name: Installer les dépendances et compiler
+      - name: Installer les dépendances de compilation
         run: |
-          chmod +x xnu-env.sh xnu-build.sh
-          ./xnu-env.sh
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang lld llvm python3 git flex bison
+
+      - name: Télécharger XNU (Apple) et appliquer le patch HakiOS
+        run: |
+          mkdir -p xnu-src
+          git clone --depth 1 --branch xnu-8796.121.2 https://github.com/apple-oss-distributions/xnu.git xnu-src/xnu-8796.121.2
+          git -C xnu-src/xnu-8796.121.2 apply "$PWD/xnu/hakios.patch"
+
+      - name: Compiler le noyau
+        run: |
+          chmod +x xnu-env.sh xnu-build.sh xl
+          source ./xnu-env.sh
           ./xnu-build.sh
 
       - name: Sauvegarder les fichiers compilés
         uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: hakios-enchilada-build
+          name: hakios-enchilada-kernel
           path: |
             *.img
             build/
+            xnu-src/xnu-8796.121.2/BUILD/
